@@ -1,0 +1,17 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>RecrutIA – Offre</title><body>
+<div class="container py-4" style="max-width:800px"><div id="d"></div><div id="apply" class="mt-4"></div></div>
+<script src="app.js"></script><script>nav();
+const id=new URLSearchParams(location.search).get('id'),role=localStorage.getItem('role'),bd=a=>(a||[]).map(x=>`<span class="badge text-bg-primary me-1">${esc(x)}</span>`).join('');
+api('/offers/'+id).then(o=>{d.innerHTML=`<h2>${esc(o.titre)}</h2><p class="text-muted">${esc(o.localisation)}</p><p style="white-space:pre-line">${esc(o.description)}</p>
+<p><b>Diplôme :</b> ${esc(o.diplome_demande)}<br><b>Expérience :</b> ${o.experience_annees} an(s)<br><b>Compétences obligatoires :</b> ${bd(o.competences_obligatoires)}<br>
+<b>Souhaitées :</b> ${bd(o.competences_souhaitees)}<br><b>Langues :</b> ${bd(o.langues)}</p>`;
+ if(!role)apply.innerHTML=`<a class="btn btn-success" href="/login.html?next=${encodeURIComponent(location.pathname+location.search)}">Postuler (connexion requise)</a>`;
+ else if(role==='candidat')apply.innerHTML=`<div class="card"><div class="card-body"><h5>Postuler</h5><form id="f" class="vstack gap-2">
+ <label>CV (PDF/DOCX)<input type="file" name="cv" class="form-control" accept=".pdf,.docx,.txt" required></label>
+ <label>Diplôme<input type="file" name="diplome" class="form-control" accept=".pdf,.docx,.txt" required></label>
+ <label>CIN<input type="file" name="cin" class="form-control" accept=".pdf,.docx,.txt" required></label>
+ <div class="form-check"><input type="checkbox" class="form-check-input" id="ok" required><label for="ok" class="form-check-label">Je confirme l'exactitude de mes informations et documents</label></div>
+ <button class="btn btn-success">Confirmer ma candidature</button></form><div id="m" class="mt-2"></div></div></div>`;
+ if(role==='candidat')f.onsubmit=async e=>{e.preventDefault();const fd=new FormData(f);fd.append('offer_id',id);
+  try{await api('/applications',{method:'POST',body:fd});location='/candidat.html'}catch(x){m.innerHTML=`<div class="alert alert-danger">${esc(x.message)}</div>`}}
+}).catch(()=>d.innerHTML='<p>Offre introuvable.</p>');</script></body></html>

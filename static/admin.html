@@ -1,0 +1,41 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>RecrutIA – Admin</title><body>
+<div class="container py-4">
+<h3>Offres d'emploi</h3>
+<form id="fo" class="row g-2 mb-3"><div class="col-md-6"><input id="o_t" class="form-control" placeholder="Titre du poste" required></div>
+<div class="col-md-3"><input id="o_d" class="form-control" placeholder="Diplôme demandé" required></div>
+<div class="col-md-3"><input id="o_e" type="number" min="0" step="0.5" class="form-control" placeholder="Années d'expérience"></div>
+<div class="col-12"><textarea id="o_desc" class="form-control" rows="3" placeholder="Description" required></textarea></div>
+<div class="col-md-6"><input id="o_ob" class="form-control" placeholder="Compétences obligatoires (séparées par des virgules)" required></div>
+<div class="col-md-6"><input id="o_so" class="form-control" placeholder="Compétences souhaitées"></div>
+<div class="col-md-6"><input id="o_la" class="form-control" placeholder="Langues"></div><div class="col-md-4"><input id="o_lo" class="form-control" placeholder="Localisation"></div>
+<div class="col-md-2"><button class="btn btn-primary w-100" id="o_btn">Enregistrer (brouillon)</button></div></form>
+<table class="table align-middle"><tbody id="ol"></tbody></table>
+<h3 class="mt-5">Candidatures</h3>
+<button class="btn btn-warning mb-2" onclick="lancer()">Lancer le traitement (relance si erreur)</button>
+<table class="table align-middle"><thead><tr><th></th><th>Candidat</th><th>Poste</th><th>Date</th><th>Statut</th><th>Score</th><th></th></tr></thead><tbody id="al"></tbody></table>
+<div id="rs" class="card card-body d-none"></div></div>
+<script src="app.js"></script><script>guard('admin');nav();
+let OFF=[],editing=null;const L=s=>s.split(',').map(x=>x.trim()).filter(Boolean);
+async function loadO(){OFF=await api('/admin/offers');ol.innerHTML=OFF.map(x=>`<tr><td>${esc(x.titre)}</td><td>${badge(x.statut)}</td><td class="text-end">
+<button class="btn btn-sm btn-outline-secondary" onclick="edit(${x.id})">Modifier</button>
+${x.statut==='publiée'?`<button class="btn btn-sm btn-dark" onclick="act(${x.id},'close')">Clôturer</button>`:`<button class="btn btn-sm btn-success" onclick="act(${x.id},'publish')">Publier</button>`}</td></tr>`).join('')}
+const act=async(i,a)=>{await api(`/admin/offers/${i}/${a}`,{method:'POST'});loadO()};
+function edit(i){const x=OFF.find(o=>o.id===i);editing=i;o_t.value=x.titre;o_d.value=x.diplome_demande;o_e.value=x.experience_annees;o_desc.value=x.description;
+o_ob.value=x.competences_obligatoires.join(', ');o_so.value=x.competences_souhaitees.join(', ');o_la.value=x.langues.join(', ');o_lo.value=x.localisation;o_btn.textContent='Mettre à jour';scrollTo(0,0)}
+fo.onsubmit=async e=>{e.preventDefault();const j={titre:o_t.value,description:o_desc.value,diplome_demande:o_d.value,experience_annees:+o_e.value||0,
+competences_obligatoires:L(o_ob.value),competences_souhaitees:L(o_so.value),langues:L(o_la.value),localisation:o_lo.value};
+await api(editing?'/admin/offers/'+editing:'/admin/offers',{json:j,method:editing?'PUT':'POST'});fo.reset();editing=null;o_btn.textContent='Enregistrer (brouillon)';loadO()};
+async function loadA(){const keep=new Set([...document.querySelectorAll('.chk:checked')].map(c=>c.value));const a=await api('/admin/applications');
+al.innerHTML=a.map(x=>`<tr><td><input type="checkbox" class="chk" value="${x.id}" ${keep.has(String(x.id))?'checked':''}></td><td>${esc(x.candidat)}</td><td>${esc(x.poste)}</td><td>${fdate(x.date)}</td>
+<td>${badge(x.statut)}${x.erreur?`<div class="small text-danger">${esc(x.erreur)}</div>`:''}</td><td>${x.score??''}</td>
+<td>${x.statut==='Analyse terminée'?`<button class="btn btn-sm btn-primary" onclick="res(${x.id})">Résultat</button>`:''}</td></tr>`).join('')}
+async function lancer(){const ids=[...document.querySelectorAll('.chk:checked')].map(c=>+c.value);if(!ids.length)return alert('Sélectionnez au moins une candidature');
+await api('/admin/process',{json:ids});loadA()}
+async function res(id){const r=await api(`/admin/applications/${id}/result`),p=r.rapport,v=r.verification;rs.classList.remove('d-none');
+rs.innerHTML=`<h4>Score global : ${r.score_global}/100</h4><table class="table table-sm w-auto"><tr><th>Critère</th><th>Note</th><th>Poids</th></tr>
+${Object.entries(r.detail_score).map(([k,s])=>`<tr><td>${esc(k.replaceAll('_',' '))}</td><td>${s.score}</td><td>${Math.round(s.poids*100)}%</td></tr>`).join('')}</table>
+<b>Compétences correspondantes</b>${ul(r.competences_correspondantes)}<b>Compétences manquantes</b>${ul(r.competences_manquantes)}
+<p><b>Conformité du dossier :</b> ${v.niveau_conformite}/100</p><b>Incohérences détectées</b>${v.incoherences.length?ul(v.incoherences):'<p>Aucune</p>'}
+<h5>Rapport détaillé</h5><b>Points forts</b>${ul(p.points_forts)}<b>Manques</b>${ul(p.manques)}<p>${esc(p.conclusion)}</p>
+<small class="text-muted">Le score est une aide à la décision : la décision finale appartient au recruteur.</small>`;rs.scrollIntoView()}
+loadO();loadA();setInterval(loadA,5000);</script></body></html>

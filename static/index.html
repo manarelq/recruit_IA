@@ -1,0 +1,9 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>RecrutIA – Offres</title><body>
+<div class="container py-4"><h2>Offres d'emploi</h2>
+<input id="q" class="form-control my-3" placeholder="Rechercher un poste…"><div id="list" class="row g-3"></div></div>
+<script src="app.js"></script><script>nav();
+async function load(){const o=await api('/offers?q='+encodeURIComponent(q.value));
+list.innerHTML=o.map(x=>`<div class="col-md-6"><div class="card h-100"><div class="card-body"><h5>${esc(x.titre)}</h5>
+<p class="text-muted mb-2">${esc(x.localisation)} · ${x.experience_annees} an(s) d'expérience</p>
+<a href="offre.html?id=${x.id}" class="btn btn-primary btn-sm">Voir le détail</a></div></div></div>`).join('')||'<p>Aucune offre publiée.</p>'}
+q.oninput=load;load();</script></body></html>

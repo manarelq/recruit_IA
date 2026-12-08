@@ -1,0 +1,12 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>RecrutIA – Mon espace</title><body>
+<div class="container py-4"><div class="row"><div class="col-md-8"><h3>Mes candidatures</h3><div id="list"></div></div>
+<div class="col-md-4"><h3>Mon profil</h3><form id="pf" class="vstack gap-2"><input id="pn" class="form-control" placeholder="Nom" required><input id="pp" class="form-control" placeholder="Prénom" required>
+<input id="pt" class="form-control" placeholder="Téléphone"><input id="pe" class="form-control" disabled><button class="btn btn-primary">Enregistrer</button></form><div id="pm" class="small mt-2"></div></div></div></div>
+<script src="app.js"></script><script>guard('candidat');nav();
+api('/applications/me').then(a=>list.innerHTML=a.map(x=>`<div class="card mb-3"><div class="card-body"><h5>${esc(x.poste)} ${badge(x.statut)}</h5>
+<small class="text-muted">Candidature du ${fdate(x.date)}</small>${x.resultat?`<hr><p>Score de correspondance : <b>${x.resultat.score_global}/100</b></p>
+<p><b>Compétences correspondantes :</b></p>${ul(x.resultat.competences_correspondantes)}<p><b>Compétences non identifiées :</b></p>${ul(x.resultat.competences_manquantes)}
+<p>Conformité générale du dossier : ${x.resultat.conformite}/100</p>`:''}</div></div>`).join('')||'<p>Aucune candidature. <a href="/">Voir les offres</a></p>');
+api('/auth/me').then(u=>{pn.value=u.nom;pp.value=u.prenom;pt.value=u.telephone;pe.value=u.email});
+pf.onsubmit=async e=>{e.preventDefault();await api('/auth/me',{method:'PUT',json:{nom:pn.value,prenom:pp.value,telephone:pt.value}});pm.textContent='Profil enregistré ✔'};
+</script></body></html>

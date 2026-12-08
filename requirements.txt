@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+anthropic
+pydantic
+pypdf
+python-docx
+python-multipart
+sqlalchemy
+python-jose
+bcrypt
+python-dotenv

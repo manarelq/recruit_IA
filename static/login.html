@@ -1,0 +1,19 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>RecrutIA – Connexion</title><body>
+<div class="container py-5" style="max-width:480px">
+<ul class="nav nav-tabs mb-3"><li class="nav-item"><a id="t0" class="nav-link active" href="#" onclick="tab(0)">Connexion</a></li>
+<li class="nav-item"><a id="t1" class="nav-link" href="#" onclick="tab(1)">Créer un compte</a></li></ul>
+<form id="f0" class="vstack gap-2"><input id="le" type="email" class="form-control" placeholder="Email" required>
+<input id="lp" type="password" class="form-control" placeholder="Mot de passe" required><button class="btn btn-primary">Se connecter</button></form>
+<form id="f1" class="vstack gap-2 d-none"><input id="rn" class="form-control" placeholder="Nom" required><input id="rpn" class="form-control" placeholder="Prénom" required>
+<input id="rt" class="form-control" placeholder="Téléphone"><input id="re" type="email" class="form-control" placeholder="Email" required>
+<input id="rp" type="password" minlength="8" class="form-control" placeholder="Mot de passe (8 caractères min.)" required><button class="btn btn-success">Créer mon compte</button></form>
+<div id="msg" class="alert alert-danger mt-3 d-none"></div></div>
+<script src="app.js"></script><script>nav();
+function tab(i){f0.classList.toggle('d-none',i);f1.classList.toggle('d-none',!i);t0.classList.toggle('active',!i);t1.classList.toggle('active',!!i);msg.classList.add('d-none')}
+const fail=e=>{msg.textContent=e.message;msg.classList.remove('d-none')};
+async function login(email,pw){const r=await api('/auth/login',{method:'POST',body:new URLSearchParams({username:email,password:pw})});
+ localStorage.setItem('token',r.access_token);localStorage.setItem('role',r.role);
+ location=new URLSearchParams(location.search).get('next')||(r.role==='admin'?'/admin.html':'/candidat.html')}
+f0.onsubmit=e=>{e.preventDefault();login(le.value,lp.value).catch(fail)};
+f1.onsubmit=async e=>{e.preventDefault();try{await api('/auth/register',{json:{nom:rn.value,prenom:rpn.value,telephone:rt.value,email:re.value,password:rp.value}});await login(re.value,rp.value)}catch(x){fail(x)}};
+</script></body></html>
